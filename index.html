@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>매매 일지 챌린지</title>
+<style>
+  :root {
+    --bg: #f7f7f8;
+    --surface: #ffffff;
+    --surface-alt: #fafafa;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --text: #111827;
+    --text-muted: #6b7280;
+    --text-subtle: #9ca3af;
+    --profit: #2563eb;
+    --loss: #dc2626;
+    --accent: #111827;
+    --accent-hover: #1f2937;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", "맑은 고딕", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  input { font: inherit; }
+  ::placeholder { color: var(--text-subtle); }
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+  .container { max-width: 1120px; margin: 0 auto; padding: 40px 24px; }
+
+  .topbar {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 32px; gap: 16px; flex-wrap: wrap;
+  }
+  .topbar h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .topbar .sub { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 16px; border-radius: var(--radius-sm);
+    background: var(--accent); color: #fff; font-weight: 500; font-size: 14px;
+    transition: background 0.15s, transform 0.1s;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:active { transform: translateY(1px); }
+  .btn.secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+  .btn.secondary:hover { background: var(--surface-alt); }
+  .btn.ghost { background: transparent; color: var(--text-muted); padding: 6px 10px; }
+  .btn.ghost:hover { background: var(--surface-alt); color: var(--text); }
+  .btn.danger { background: #fef2f2; color: var(--loss); border: 1px solid #fee2e2; }
+  .btn.danger:hover { background: #fee2e2; }
+
+  .empty {
+    min-height: 55vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center;
+  }
+  .empty h2 { font-size: 22px; font-weight: 600; margin-bottom: 10px; letter-spacing: -0.01em; }
+  .empty p { color: var(--text-muted); margin-bottom: 28px; max-width: 420px; }
+  .empty-add {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--accent); color: #fff; font-size: 34px; font-weight: 300;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.15s, background 0.15s;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+  }
+  .empty-add:hover { transform: scale(1.05); background: var(--accent-hover); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    transition: border-color 0.15s, transform 0.1s;
+    cursor: pointer;
+    display: flex; flex-direction: column;
+    min-height: 170px;
+  }
+  .card:hover { border-color: var(--border-strong); }
+  .card .name { font-weight: 600; font-size: 16px; margin-bottom: 4px; letter-spacing: -0.01em; }
+  .card .meta { color: var(--text-muted); font-size: 12px; margin-bottom: 18px; }
+  .card .stat { display: flex; justify-content: space-between; font-size: 13px; margin-top: 6px; }
+  .card .stat:first-of-type { margin-top: auto; }
+  .card .stat-label { color: var(--text-muted); }
+
+  .card.add {
+    border-style: dashed; background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted); font-size: 14px; font-weight: 500;
+    min-height: 170px; text-align: center;
+  }
+  .card.add:hover { border-color: var(--accent); color: var(--accent); }
+  .card.add .plus { font-size: 32px; font-weight: 300; margin-bottom: 4px; line-height: 1; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(17,24,39,0.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 16px;
+    animation: fadeIn 0.12s ease-out;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 28px; max-width: 440px; width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h3 { font-size: 18px; font-weight: 600; margin-bottom: 6px; letter-spacing: -0.01em; }
+  .modal .hint { color: var(--text-muted); font-size: 13px; margin-bottom: 18px; }
+  .modal .field { margin-bottom: 14px; }
+  .modal label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+  .modal input {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 14px;
+    transition: border-color 0.15s;
+    background: var(--surface);
+  }
+  .modal input:focus { outline: none; border-color: var(--accent); }
+  .modal .note {
+    color: var(--text-subtle);
+    font-size: 12px; line-height: 1.5; margin-top: 6px;
+  }
+  .modal .actions {
+    display: flex; gap: 8px; justify-content: flex-end; margin-top: 22px;
+  }
+
+  .rate-indicator {
+    display: flex; align-items: center; gap: 6px;
+    background: #f3f4f6; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 8px 12px;
+    font-size: 12px; color: var(--text-muted);
+    margin-bottom: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+  .rate-indicator.loading { color: var(--text-subtle); }
+  .rate-indicator.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .rate-dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: #10b981;
+  }
+  .rate-indicator.loading .rate-dot { background: #d1d5db; animation: pulse 1.2s infinite; }
+  .rate-indicator.error .rate-dot { background: #dc2626; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  .dual-input {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .input-with-prefix {
+    position: relative;
+  }
+  .input-with-prefix .prefix {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--text-muted); font-size: 14px; font-weight: 500;
+    pointer-events: none;
+  }
+  .input-with-prefix input {
+    padding-left: 26px !important;
+  }
+  .input-with-prefix input:disabled {
+    background: #f9fafb; color: var(--text-subtle); cursor: not-allowed;
+  }
+
+  .preset-group {
+    display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px;
+  }
+  .preset-btn {
+    padding: 7px 14px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); background: var(--surface);
+    color: var(--text); font-size: 13px; font-weight: 500;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .preset-btn:hover { border-color: var(--border-strong); background: var(--surface-alt); }
+  .preset-btn.active {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+  }
+  .custom-duration {
+    display: flex; align-items: center; gap: 8px; margin-top: 4px;
+  }
+  .custom-duration label {
+    margin-bottom: 0 !important; font-size: 12.5px; color: var(--text-muted); font-weight: 400 !important;
+    white-space: nowrap;
+  }
+  .custom-duration input { flex: 1; max-width: 140px; }
+
+  .detail-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 22px; gap: 14px; flex-wrap: wrap;
+  }
+  .detail-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .detail-title h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .detail-actions { display: flex; gap: 8px; align-items: center; }
+
+  .view-toggle {
+    display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 3px;
+  }
+  .view-toggle button {
+    padding: 6px 14px; font-size: 13px; border-radius: 4px;
+    color: var(--text-muted); font-weight: 500;
+    transition: background 0.15s, color 0.15s;
+  }
+  .view-toggle button.active {
+    background: var(--accent); color: #fff;
+  }
+
+  .summary {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 24px;
+    margin-bottom: 16px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 22px;
+  }
+  .summary .item .label {
+    font-size: 12px; color: var(--text-muted); margin-bottom: 6px;
+  }
+  .summary .item .value {
+    font-size: 18px; font-weight: 600; letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+  }
+  .summary .item .sub {
+    font-size: 12px; color: var(--text-muted); margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .input-row {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 18px;
+    margin-bottom: 18px;
+    display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  }
+  .input-row label { font-size: 13px; color: var(--text-muted); }
+  .input-row input {
+    padding: 8px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 14px;
+    background: var(--surface);
+    font-variant-numeric: tabular-nums;
+  }
+  .input-row input:focus { outline: none; border-color: var(--accent); }
+  .input-row input[type="date"] { width: 160px; }
+  .input-row input[type="number"] { width: 140px; }
+  .input-row .input-with-prefix input { width: 160px; }
+  .input-row .spacer { flex: 1; }
+  .input-row .input-with-prefix .prefix { font-size: 13px; }
+  .pnl-preview {
+    font-size: 13px; color: var(--text-subtle);
+    font-variant-numeric: tabular-nums; font-weight: 500;
+    min-width: 90px; padding: 0 4px;
+    transition: color 0.15s;
+  }
+  .pnl-preview.profit { color: var(--profit); }
+  .pnl-preview.loss { color: var(--loss); }
+  .pnl-preview.error { color: var(--loss); font-weight: 400; font-size: 12px; }
+
+  .table-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+    overflow-x: auto;
+  }
+  .table-wrap table { table-layout: fixed; }
+  .table-wrap thead th:last-child,
+  .table-wrap tbody td:last-child { width: 68px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 680px; }
+  thead th {
+    text-align: left; font-weight: 500; font-size: 11.5px;
+    color: var(--text-muted); padding: 11px 16px;
+    background: var(--surface-alt); border-bottom: 1px solid var(--border);
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+  thead th.num { text-align: right; }
+  tbody td {
+    padding: 11px 16px; border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: var(--surface-alt); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.empty-cell { color: var(--text-subtle); }
+  td .pill {
+    display: inline-block; padding: 2px 7px; border-radius: 10px;
+    background: #dbeafe; color: #1e40af; font-size: 10.5px; font-weight: 600;
+    margin-left: 6px; letter-spacing: 0.02em;
+  }
+  tr.today-row td { background: #fffbeb; }
+  tr.today-row:hover td { background: #fef3c7; }
+  tr.today-row td:first-child { font-weight: 600; }
+
+  .val-krw {
+    display: block;
+    font-size: 10px;
+    color: var(--text-subtle);
+    font-weight: 400;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0;
+  }
+  tbody tr[data-row-date] { cursor: pointer; }
+  tbody tr[data-row-date].selected td { background: #eff6ff; }
+  tbody tr[data-row-date].selected:hover td { background: #dbeafe; }
+
+  td.action-cell { text-align: center; padding: 11px 12px; }
+  .row-reset {
+    width: 26px; height: 26px; padding: 0;
+    border-radius: 50%;
+    background: transparent; color: var(--text-muted);
+    border: 1px solid var(--border);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+    flex-shrink: 0;
+  }
+  .row-reset:hover {
+    background: #fef2f2; color: var(--loss); border-color: #fecaca;
+  }
+  .row-reset svg { display: block; pointer-events: none; }
+
+  .profit { color: var(--profit); }
+  .loss { color: var(--loss); }
+  .muted { color: var(--text-muted); }
+
+  .dash-grid {
+    display: grid; gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    margin-bottom: 16px;
+  }
+  .dash-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+  }
+  .dash-card .label { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+  .dash-card .value {
+    font-size: 22px; font-weight: 600; letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .dash-card .delta {
+    font-size: 12px; margin-top: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chart-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 24px; margin-bottom: 16px;
+  }
+  .chart-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 0; }
+  .chart-head {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: 12px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .chart-presets { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 0; }
+  .chart-presets .preset-btn {
+    padding: 5px 10px; font-size: 12px; font-weight: 500;
+  }
+  .chart-wrap { height: 320px; position: relative; }
+  .chart-legend {
+    display: flex; justify-content: center; align-items: center;
+    gap: 28px; margin-top: 14px;
+    font-size: 12px; color: #374151;
+    flex-wrap: wrap;
+  }
+  .chart-legend-item {
+    display: inline-flex; align-items: center; gap: 8px;
+    line-height: 1;
+  }
+  .chart-legend-item svg { display: block; flex-shrink: 0; }
+
+  .feedback {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 22px;
+    padding-right: 160px;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 14px;
+    overflow: hidden; position: relative;
+    min-height: 110px;
+  }
+  .feedback.neutral { padding-right: 22px; min-height: 0; }
+  .feedback.ahead { background: #dbeafe; border-color: #bfdbfe; }
+  .feedback.behind { background: #fee2e2; border-color: #fecaca; }
+  .feedback .icon {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .feedback.ahead .icon,
+  .feedback.behind .icon { background: rgba(255,255,255,0.8); }
+  .feedback.neutral .icon { background: #f3f4f6; }
+  .feedback .msg { flex: 1; min-width: 0; }
+  .feedback .title {
+    font-weight: 700; font-size: 1.2em;
+    margin-bottom: 4px; letter-spacing: -0.015em;
+    color: var(--text);
+  }
+  .feedback.ahead .title b { color: #2563EB; }
+  .feedback.behind .title b { color: #DC2626; }
+  .feedback .detail { color: var(--text-muted); font-size: 13px; line-height: 1.55; }
+  .feedback.ahead .detail,
+  .feedback.behind .detail { color: rgba(17,24,39,0.72); }
+  .feedback-cat {
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    height: 100%;
+    width: 150px;
+    object-fit: contain;
+    object-position: bottom right;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  @media (max-width: 768px) {
+    .feedback { padding-right: 110px; min-height: 92px; }
+    .feedback-cat { width: 104px; }
+  }
+  @media (max-width: 480px) {
+    .feedback { padding: 14px 16px; padding-right: 80px; gap: 10px; min-height: 78px; }
+    .feedback.neutral { padding-right: 16px; }
+    .feedback .title { font-size: 1.1em; }
+    .feedback-cat { width: 74px; }
+  }
+
+  .recent-list h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; padding: 0 2px; }
+  .recent-empty {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 22px;
+    color: var(--text-muted); font-size: 13px;
+  }
+
+  @media (max-width: 640px) {
+    .container { padding: 24px 16px; }
+    .summary { padding: 16px; gap: 14px; }
+    .topbar h1 { font-size: 18px; }
+    .detail-title h2 { font-size: 17px; }
+    thead th, tbody td { padding: 9px 12px; }
+    .view-toggle button { padding: 6px 10px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+  'use strict';
+
+  const STORAGE_KEY = 'trading-challenge-v1';
+
+  function load() {
+    try {
+      const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (s && Array.isArray(s.journals)) return s;
+    } catch (e) {}
+    return { journals: [], currentId: null, viewMode: 'spreadsheet' };
+  }
+  function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+
+  let state = load();
+  let chart = null;
+
+  // USD → KRW 환율 캐시 (세션 단위)
+  let exchangeRate = null;
+  let rateDateStr = null;
+
+  async function fetchExchangeRate() {
+    if (exchangeRate) return exchangeRate;
+    // 1차: open.er-api.com (매일 업데이트, CORS 지원)
+    try {
+      const res = await fetch('https://open.er-api.com/v6/latest/USD');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.rates && typeof data.rates.KRW === 'number') {
+          exchangeRate = data.rates.KRW;
+          rateDateStr = (data.time_last_update_utc || '').slice(0, 16) || todayISO();
+          return exchangeRate;
+        }
+      }
+    } catch (e) {}
+    // 2차: frankfurter (ECB, 영업일만)
+    try {
+      const res = await fetch('https://api.frankfurter.app/latest?from=USD&to=KRW');
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.rates && typeof data.rates.KRW === 'number') {
+          exchangeRate = data.rates.KRW;
+          rateDateStr = data.date || todayISO();
+          return exchangeRate;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  // 앱 시작 시 미리 로드 (모달·손익 입력 모두에서 사용)
+  fetchExchangeRate().then(rate => {
+    if (rate && state.currentId) render();
+  });
+
+  // ── 날짜 헬퍼 (로컬 타임존 기준) ──
+  function todayISO() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function addDays(iso, n) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const date = new Date(y, m - 1, d + n);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+  function daysBetween(a, b) {
+    const [y1, m1, d1] = a.split('-').map(Number);
+    const [y2, m2, d2] = b.split('-').map(Number);
+    return Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 86400000);
+  }
+  function formatDate(iso) {
+    const [y, m, d] = iso.split('-');
+    return `${y}. ${parseInt(m)}. ${parseInt(d)}`;
+  }
+  function clampDate(iso, min, max) {
+    if (iso < min) return min;
+    if (iso > max) return max;
+    return iso;
+  }
+
+  // ── 포맷 헬퍼 ──
+  function money(n) {
+    const sign = n < 0 ? '-' : '';
+    return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function moneyPlus(n) {
+    if (n > 0) return '+' + money(n);
+    return money(n);
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  // "30+20+15" → 65, "-10+20" → 10, "70.5" → 70.5, 잘못된 입력은 NaN
+  function parseExpression(str) {
+    str = String(str).replace(/\s/g, '');
+    if (!str) return NaN;
+    if (!/^-?\d+(\.\d+)?([+\-]\d+(\.\d+)?)*$/.test(str)) return NaN;
+    const tokens = str.match(/[+-]?\d+(?:\.\d+)?/g);
+    if (!tokens) return NaN;
+    return tokens.reduce((a, t) => a + parseFloat(t), 0);
+  }
+
+  // 센트 단위 반올림 — 부동소수점 오차 정리
+  function roundCents(n) {
+    return Math.round(n * 100) / 100;
+  }
+
+  // 원형 X 아이콘 (행 삭제 버튼)
+  const X_ICON = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.8 1.8 L8.2 8.2 M8.2 1.8 L1.8 8.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>';
+
+  // USD → 원화 환산 표시용 (환율 미로드 시 빈 문자열)
+  function krwFromUsd(usd) {
+    if (!exchangeRate) return '';
+    const krw = Math.round(usd * exchangeRate);
+    const sign = krw < 0 ? '-' : '';
+    return sign + '₩' + Math.abs(krw).toLocaleString('ko-KR');
+  }
+
+  // ── 일지 통계 ──
+  function getCurrent() {
+    return state.journals.find(j => j.id === state.currentId);
+  }
+  function allDates(j) {
+    const arr = [];
+    for (let i = 0; i < j.duration; i++) arr.push(addDays(j.startDate, i));
+    return arr;
+  }
+  function journalStats(j) {
+    const today = todayISO();
+    const end = addDays(j.startDate, j.duration - 1);
+    const recordedDates = Object.keys(j.records);
+    const totalPnl = recordedDates.reduce((a, k) => a + j.records[k].pnl, 0);
+    const completedDays = recordedDates.length;
+
+    let elapsedDays;
+    if (today < j.startDate) elapsedDays = 0;
+    else if (today > end) elapsedDays = j.duration;
+    else elapsedDays = daysBetween(j.startDate, today) + 1;
+
+    const targetElapsed = j.dailyTarget * elapsedDays;
+    const excess = totalPnl - targetElapsed;
+    const principalRoi = (totalPnl / j.principal) * 100;
+    const currentBalance = j.principal + totalPnl;
+
+    return { totalPnl, completedDays, elapsedDays, targetElapsed, excess, principalRoi, currentBalance, endDate: end };
+  }
+
+  // ── 렌더 ──
+  const app = document.getElementById('app');
+
+  function render() {
+    if (chart) { chart.destroy(); chart = null; }
+    if (!state.currentId) renderHome();
+    else renderDetail();
+  }
+
+  function renderHome() {
+    const empty = state.journals.length === 0;
+    app.innerHTML = `
+      <div class="container">
+        <div class="topbar">
+          <div>
+            <h1>매매 일지 챌린지</h1>
+            <div class="sub">매일의 목표를 꾸준히 기록하세요.</div>
+          </div>
+        </div>
+        ${empty ? renderEmptyState() : renderJournalList()}
+      </div>
+    `;
+    bindHomeEvents();
+  }
+
+  function renderEmptyState() {
+    return `
+      <div class="empty">
+        <h2>아직 일지가 없어요</h2>
+        <p>아래 + 버튼을 눌러 첫 매매 일지를 만들어보세요.<br>원금과 일 목표를 설정하면 챌린지가 시작됩니다.</p>
+        <button class="empty-add" data-action="new" title="새 일지 만들기">+</button>
+      </div>
+    `;
+  }
+
+  function renderJournalList() {
+    const cards = state.journals.map(j => {
+      const s = journalStats(j);
+      const cls = s.excess >= 0 ? 'profit' : 'loss';
+      return `
+        <div class="card" data-id="${j.id}">
+          <div class="name">${escapeHtml(j.name)}</div>
+          <div class="meta">원금 ${money(j.principal)} · 일 목표 ${money(j.dailyTarget)}</div>
+          <div class="stat">
+            <span class="stat-label">누적 손익</span>
+            <span class="${s.totalPnl >= 0 ? 'profit' : 'loss'}">${moneyPlus(s.totalPnl)}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">목표 대비</span>
+            <span class="${cls}">${moneyPlus(s.excess)}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-label">진행</span>
+            <span class="muted">${s.completedDays} / ${j.duration}일</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+    return `
+      <div class="grid">
+        ${cards}
+        <div class="card add" data-action="new">
+          <div>
+            <div class="plus">+</div>
+            <div>새 일지 만들기</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindHomeEvents() {
+    app.querySelectorAll('[data-action="new"]').forEach(el => {
+      el.addEventListener('click', openCreateModal);
+    });
+    app.querySelectorAll('.card[data-id]').forEach(el => {
+      el.addEventListener('click', () => {
+        state.currentId = el.dataset.id;
+        save(); render();
+      });
+    });
+  }
+
+  function openCreateModal() {
+    const today = todayISO();
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop';
+    backdrop.innerHTML = `
+      <div class="modal" role="dialog" aria-modal="true">
+        <h3>새 매매 일지 만들기</h3>
+        <p class="hint">기본 정보를 입력해 나만의 챌린지를 시작하세요.</p>
+        <div class="rate-indicator loading" id="rate-indicator">
+          <span class="rate-dot"></span>
+          <span id="rate-text">실시간 환율을 불러오는 중...</span>
+        </div>
+        <div class="field">
+          <label>일지 이름</label>
+          <input type="text" id="f-name" placeholder="예: 매일 $70 챌린지" value="매일 $70 챌린지" maxlength="40">
+        </div>
+        <div class="field">
+          <label>원금</label>
+          <div class="dual-input">
+            <div class="input-with-prefix">
+              <span class="prefix">$</span>
+              <input type="number" id="f-principal" placeholder="10,000" min="0.01" step="0.01" inputmode="decimal">
+            </div>
+            <div class="input-with-prefix">
+              <span class="prefix">₩</span>
+              <input type="number" id="f-principal-krw" placeholder="환율 로딩 중" min="1" step="1" inputmode="decimal" disabled>
+            </div>
+          </div>
+          <div class="note">일지 생성 후에는 원금을 수정할 수 없습니다. 고정된 기준이 매매 철학을 지키는 장치가 됩니다.</div>
+        </div>
+        <div class="field">
+          <label>일 목표 수익금</label>
+          <div class="dual-input">
+            <div class="input-with-prefix">
+              <span class="prefix">$</span>
+              <input type="number" id="f-target" placeholder="70" min="0.01" step="0.01" inputmode="decimal">
+            </div>
+            <div class="input-with-prefix">
+              <span class="prefix">₩</span>
+              <input type="number" id="f-target-krw" placeholder="환율 로딩 중" min="1" step="1" inputmode="decimal" disabled>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>시작일</label>
+          <input type="date" id="f-start" value="${today}">
+        </div>
+        <div class="field">
+          <label>챌린지 기간</label>
+          <div class="preset-group">
+            <button type="button" class="preset-btn active" data-preset="30">30일</button>
+            <button type="button" class="preset-btn" data-preset="90">90일</button>
+            <button type="button" class="preset-btn" data-preset="180">180일</button>
+            <button type="button" class="preset-btn" data-preset="365">365일</button>
+          </div>
+          <div class="custom-duration">
+            <label for="f-duration">직접 입력</label>
+            <input type="number" id="f-duration" value="30" min="1" max="365" step="1" inputmode="numeric">
+            <span class="note" style="margin-top:0;">일</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn secondary" data-close>취소</button>
+          <button class="btn" data-create>일지 생성</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+    const close = () => backdrop.remove();
+    backdrop.querySelector('[data-close]').addEventListener('click', close);
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+
+    // 환율 로드 및 USD ↔ KRW 양방향 동기화
+    const indicator = backdrop.querySelector('#rate-indicator');
+    const rateText = backdrop.querySelector('#rate-text');
+    const usdInputs = {
+      principal: backdrop.querySelector('#f-principal'),
+      target: backdrop.querySelector('#f-target'),
+    };
+    const krwInputs = {
+      principal: backdrop.querySelector('#f-principal-krw'),
+      target: backdrop.querySelector('#f-target-krw'),
+    };
+
+    function bindCurrencyPair(usdEl, krwEl) {
+      let syncing = false;
+      usdEl.addEventListener('input', () => {
+        if (syncing || !exchangeRate) return;
+        syncing = true;
+        const v = parseFloat(usdEl.value);
+        krwEl.value = isNaN(v) ? '' : Math.round(v * exchangeRate);
+        syncing = false;
+      });
+      krwEl.addEventListener('input', () => {
+        if (syncing || !exchangeRate) return;
+        syncing = true;
+        const v = parseFloat(krwEl.value);
+        usdEl.value = isNaN(v) ? '' : (v / exchangeRate).toFixed(2);
+        syncing = false;
+      });
+    }
+
+    fetchExchangeRate().then(rate => {
+      if (rate) {
+        indicator.classList.remove('loading');
+        rateText.textContent = `현재 환율 · 1 USD = ₩${rate.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}${rateDateStr ? ` · ${rateDateStr.slice(0, 10)} 기준` : ''}`;
+        Object.values(krwInputs).forEach(el => { el.disabled = false; el.placeholder = '예: 13,500,000'; });
+        bindCurrencyPair(usdInputs.principal, krwInputs.principal);
+        bindCurrencyPair(usdInputs.target, krwInputs.target);
+      } else {
+        indicator.classList.remove('loading');
+        indicator.classList.add('error');
+        rateText.textContent = '환율 정보를 불러올 수 없어 달러만 입력할 수 있습니다.';
+        Object.values(krwInputs).forEach(el => { el.placeholder = '사용 불가'; });
+      }
+    });
+
+    const durationInput = backdrop.querySelector('#f-duration');
+    const presetBtns = backdrop.querySelectorAll('.preset-btn');
+    const syncPresetActive = () => {
+      const v = parseInt(durationInput.value, 10);
+      presetBtns.forEach(b => b.classList.toggle('active', parseInt(b.dataset.preset, 10) === v));
+    };
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        durationInput.value = btn.dataset.preset;
+        syncPresetActive();
+      });
+    });
+    durationInput.addEventListener('input', syncPresetActive);
+
+    backdrop.querySelector('[data-create]').addEventListener('click', () => {
+      const name = backdrop.querySelector('#f-name').value.trim() || '매매 일지';
+      const principal = parseFloat(backdrop.querySelector('#f-principal').value);
+      const dailyTarget = parseFloat(backdrop.querySelector('#f-target').value);
+      const startDate = backdrop.querySelector('#f-start').value;
+      const duration = parseInt(backdrop.querySelector('#f-duration').value, 10);
+
+      if (!principal || principal <= 0) return alert('원금을 올바르게 입력해주세요.');
+      if (!dailyTarget || dailyTarget <= 0) return alert('일 목표 수익금을 올바르게 입력해주세요.');
+      if (!startDate) return alert('시작일을 선택해주세요.');
+      if (!duration || duration < 1 || duration > 365) return alert('챌린지 기간은 1~365일 사이로 설정해주세요.');
+
+      const j = {
+        id: uid(),
+        name, principal, dailyTarget, startDate, duration,
+        records: {},
+        createdAt: new Date().toISOString(),
+      };
+      state.journals.push(j);
+      state.currentId = j.id;
+      save();
+      close();
+      render();
+    });
+  }
+
+  function renderDetail() {
+    const j = getCurrent();
+    if (!j) { state.currentId = null; save(); render(); return; }
+    const s = journalStats(j);
+    const viewMode = state.viewMode || 'spreadsheet';
+
+    app.innerHTML = `
+      <div class="container">
+        <div class="detail-header">
+          <div class="detail-title">
+            <button class="btn ghost" data-action="back">← 목록</button>
+            <h2>${escapeHtml(j.name)}</h2>
+          </div>
+          <div class="detail-actions">
+            <div class="view-toggle">
+              <button class="${viewMode === 'spreadsheet' ? 'active' : ''}" data-view="spreadsheet">스프레드시트</button>
+              <button class="${viewMode === 'dashboard' ? 'active' : ''}" data-view="dashboard">대시보드</button>
+            </div>
+            <button class="btn danger" data-action="delete">삭제</button>
+          </div>
+        </div>
+
+        ${renderSummary(j, s)}
+        ${renderFeedbackCard(j, s)}
+        ${renderInputRow(j)}
+        ${viewMode === 'spreadsheet' ? renderSpreadsheet(j) : renderDashboard(j, s)}
+      </div>
+    `;
+
+    bindDetailEvents(j);
+    if (viewMode === 'dashboard') drawChart(j);
+  }
+
+  function renderSummary(j, s) {
+    const pnlCls = s.totalPnl >= 0 ? 'profit' : 'loss';
+    return `
+      <div class="summary">
+        <div class="item">
+          <div class="label">원금 (고정)</div>
+          <div class="value">${money(j.principal)}</div>
+          <div class="sub">일 목표 ${money(j.dailyTarget)}</div>
+        </div>
+        <div class="item">
+          <div class="label">현재 잔고</div>
+          <div class="value">${money(s.currentBalance)}</div>
+          <div class="sub ${pnlCls}">${moneyPlus(s.totalPnl)}</div>
+        </div>
+        <div class="item">
+          <div class="label">누적 수익률 · 원금 대비</div>
+          <div class="value ${pnlCls}">${s.principalRoi.toFixed(2)}%</div>
+          <div class="sub">기록 ${s.completedDays}일 / 경과 ${s.elapsedDays}일</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderFeedbackCard(j, s) {
+    const fb = buildFeedback(j, s);
+    const catSrc = fb.tone === 'ahead' ? 'Asset/cat-happy.png'
+                 : fb.tone === 'behind' ? 'Asset/cat-sad.png'
+                 : '';
+    const catHtml = catSrc ? `<img class="feedback-cat" src="${catSrc}" alt="" draggable="false">` : '';
+    return `
+      <div class="feedback ${fb.tone}">
+        <div class="icon">${fb.icon}</div>
+        <div class="msg">
+          <div class="title">${fb.title}</div>
+          <div class="detail">${fb.detail}</div>
+        </div>
+        ${catHtml}
+      </div>
+    `;
+  }
+
+  function renderInputRow(j) {
+    const end = addDays(j.startDate, j.duration - 1);
+    const def = clampDate(todayISO(), j.startDate, end);
+    const krwReady = !!exchangeRate;
+    return `
+      <div class="input-row">
+        <label>날짜</label>
+        <input type="date" id="i-date" value="${def}" min="${j.startDate}" max="${end}">
+        <label>손익</label>
+        <div class="input-with-prefix">
+          <span class="prefix">$</span>
+          <input type="text" id="i-pnl" placeholder="예: 30+20+15" inputmode="decimal" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="input-with-prefix">
+          <span class="prefix">₩</span>
+          <input type="number" id="i-pnl-krw" placeholder="${krwReady ? '예: 90,000' : '환율 로딩 중'}" inputmode="decimal" ${krwReady ? '' : 'disabled'}>
+        </div>
+        <span class="pnl-preview" id="i-pnl-preview"></span>
+        <button class="btn" data-action="save-record">저장</button>
+        <button class="btn secondary" data-action="clear-record">기록 삭제</button>
+        <div class="spacer"></div>
+      </div>
+    `;
+  }
+
+  function renderSpreadsheet(j) {
+    const today = todayISO();
+    const dates = allDates(j);
+    let cumulative = 0;
+    const rows = dates.map(date => {
+      const rec = j.records[date];
+      const hasData = !!rec;
+      const pnl = hasData ? rec.pnl : 0;
+      const balanceBefore = j.principal + cumulative;
+      if (hasData) cumulative += pnl;
+
+      const principalRoi = hasData ? (pnl / j.principal) * 100 : 0;
+      const balanceRoi = hasData && balanceBefore > 0 ? (pnl / balanceBefore) * 100 : 0;
+      const excess = hasData ? pnl - j.dailyTarget : 0;
+      const pnlCls = pnl > 0 ? 'profit' : (pnl < 0 ? 'loss' : 'muted');
+      const excessCls = excess > 0 ? 'profit' : (excess < 0 ? 'loss' : 'muted');
+      const isToday = date === today;
+
+      const pnlKrw = hasData && exchangeRate ? `<div class="val-krw">${krwFromUsd(pnl)}</div>` : '';
+      const excessKrw = hasData && exchangeRate ? `<div class="val-krw">${krwFromUsd(excess)}</div>` : '';
+      return `
+        <tr class="${isToday ? 'today-row' : ''}" data-row-date="${date}" title="클릭하여 이 날짜로 이동">
+          <td>${formatDate(date)}${isToday ? '<span class="pill">오늘</span>' : ''}</td>
+          <td class="num ${hasData ? pnlCls : 'empty-cell'}">${hasData ? money(pnl) : '—'}${pnlKrw}</td>
+          <td class="num ${hasData ? pnlCls : 'empty-cell'}">${hasData ? principalRoi.toFixed(4) + '%' : '—'}</td>
+          <td class="num ${hasData ? pnlCls : 'empty-cell'}">${hasData ? balanceRoi.toFixed(4) + '%' : '—'}</td>
+          <td class="num ${hasData ? excessCls : 'empty-cell'}">${hasData ? money(excess) : '—'}${excessKrw}</td>
+          <td class="action-cell">${hasData ? `<button type="button" class="row-reset" data-reset-date="${date}" aria-label="삭제" title="이 날짜의 기록 삭제">${X_ICON}</button>` : ''}</td>
+        </tr>
+      `;
+    }).join('');
+
+    return `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>날짜</th>
+              <th class="num">손익</th>
+              <th class="num">원금 대비 수익률</th>
+              <th class="num">잔고 대비 수익률</th>
+              <th class="num">목표 대비 초과/부족</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function renderDashboard(j, s) {
+    const pnlCls = s.totalPnl >= 0 ? 'profit' : 'loss';
+    const excessCls = s.excess >= 0 ? 'profit' : 'loss';
+
+    // 최근 기록용 — 기록된 날짜만 모아서 잔고 대비 수익률까지 계산 후 최신순 5건
+    const sortedAll = Object.keys(j.records).sort();
+    let cumRecent = 0;
+    const perDay = sortedAll.map(d => {
+      const pnl = j.records[d].pnl;
+      const balanceBefore = j.principal + cumRecent;
+      cumRecent += pnl;
+      return {
+        date: d,
+        pnl,
+        principalRoi: (pnl / j.principal) * 100,
+        balanceRoi: balanceBefore > 0 ? (pnl / balanceBefore) * 100 : 0,
+        excess: pnl - j.dailyTarget,
+      };
+    });
+    const recentStats = perDay.slice(-5).reverse();
+
+    const recentRowsHtml = recentStats.map(r => {
+      const pnlCls = r.pnl > 0 ? 'profit' : (r.pnl < 0 ? 'loss' : 'muted');
+      const excessCls = r.excess > 0 ? 'profit' : (r.excess < 0 ? 'loss' : 'muted');
+      const pnlKrw = exchangeRate ? `<div class="val-krw">${krwFromUsd(r.pnl)}</div>` : '';
+      const excessKrw = exchangeRate ? `<div class="val-krw">${krwFromUsd(r.excess)}</div>` : '';
+      return `
+        <tr>
+          <td>${formatDate(r.date)}</td>
+          <td class="num ${pnlCls}">${money(r.pnl)}${pnlKrw}</td>
+          <td class="num ${pnlCls}">${r.principalRoi.toFixed(4)}%</td>
+          <td class="num ${pnlCls}">${r.balanceRoi.toFixed(4)}%</td>
+          <td class="num ${excessCls}">${money(r.excess)}${excessKrw}</td>
+          <td class="action-cell"><button type="button" class="row-reset" data-reset-date="${r.date}" aria-label="삭제" title="이 날짜의 기록 삭제">${X_ICON}</button></td>
+        </tr>
+      `;
+    }).join('');
+
+    const recentHtml = recentStats.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>날짜</th>
+              <th class="num">손익</th>
+              <th class="num">원금 대비 수익률</th>
+              <th class="num">잔고 대비 수익률</th>
+              <th class="num">목표 대비 초과/부족</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>${recentRowsHtml}</tbody>
+        </table>
+      </div>
+    ` : `<div class="recent-empty">아직 기록이 없습니다.</div>`;
+
+    return `
+      <div class="dash-grid">
+        <div class="dash-card">
+          <div class="label">누적 손익</div>
+          <div class="value ${pnlCls}">${moneyPlus(s.totalPnl)}</div>
+          <div class="delta muted">기록 ${s.completedDays}일</div>
+        </div>
+        <div class="dash-card">
+          <div class="label">원금 대비 수익률</div>
+          <div class="value ${pnlCls}">${s.principalRoi.toFixed(2)}%</div>
+          <div class="delta muted">원금 ${money(j.principal)}</div>
+        </div>
+        <div class="dash-card">
+          <div class="label">현재 잔고</div>
+          <div class="value">${money(s.currentBalance)}</div>
+          <div class="delta ${pnlCls}">${moneyPlus(s.totalPnl)}</div>
+        </div>
+        <div class="dash-card">
+          <div class="label">목표 대비</div>
+          <div class="value ${excessCls}">${moneyPlus(s.excess)}</div>
+          <div class="delta muted">목표 누적 ${money(s.targetElapsed)}</div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3>목표 누적 vs 실제 누적</h3>
+          <div class="chart-presets">
+            ${[7, 15, 30, 90, 180, 365].map(n => `<button type="button" class="preset-btn ${(state.chartRange || 30) === n ? 'active' : ''}" data-chart-range="${n}">${n}일</button>`).join('')}
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="chart"></canvas></div>
+        <div class="chart-legend" aria-hidden="true">
+          <div class="chart-legend-item">
+            <svg width="32" height="10" viewBox="0 0 32 10">
+              <line x1="0" y1="5" x2="32" y2="5" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="butt"/>
+            </svg>
+            <span>목표 누적</span>
+          </div>
+          <div class="chart-legend-item">
+            <svg width="40" height="10" viewBox="0 0 40 10">
+              <line x1="4" y1="5" x2="36" y2="5" stroke="#2563eb" stroke-width="2.5"/>
+              <circle cx="4" cy="5" r="3" fill="#2563eb"/>
+              <circle cx="36" cy="5" r="3" fill="#2563eb"/>
+            </svg>
+            <span>실제 누적</span>
+          </div>
+        </div>
+      </div>
+      <div class="recent-list">
+        <h3>최근 기록</h3>
+        ${recentHtml}
+      </div>
+    `;
+  }
+
+  function buildFeedback(j, s) {
+    if (s.elapsedDays === 0) {
+      return {
+        tone: 'neutral', icon: '🌱',
+        title: '챌린지가 곧 시작됩니다',
+        detail: `시작일 <b>${formatDate(j.startDate)}</b>부터 매일 ${money(j.dailyTarget)}을 목표로 기록해보세요.`
+      };
+    }
+    if (s.completedDays === 0) {
+      return {
+        tone: 'neutral', icon: '📝',
+        title: '첫 기록을 남겨보세요',
+        detail: `경과 ${s.elapsedDays}일째입니다. 위의 입력란에서 오늘의 손익을 기록하면 진행 상황을 확인할 수 있습니다.`
+      };
+    }
+    const ratio = s.targetElapsed === 0 ? 1 : s.totalPnl / s.targetElapsed;
+    if (s.excess >= 0) {
+      return {
+        tone: 'ahead', icon: '🚀',
+        title: `목표를 <b>${money(s.excess)}</b> 초과 달성 중!`,
+        detail: `누적 ${money(s.totalPnl)} / 목표 ${money(s.targetElapsed)} · 달성률 <b>${(ratio * 100).toFixed(1)}%</b>. 페이스를 꾸준히 유지하세요.`
+      };
+    } else {
+      const deficit = -s.excess;
+      return {
+        tone: 'behind', icon: '⚡',
+        title: `목표보다 <b>${money(deficit)}</b> 뒤처져 있어요`,
+        detail: `누적 ${money(s.totalPnl)} / 목표 ${money(s.targetElapsed)} · 달성률 <b>${(ratio * 100).toFixed(1)}%</b>. 매매 철학을 지키며 천천히 따라가보세요.`
+      };
+    }
+  }
+
+  function drawChart(j) {
+    const canvas = document.getElementById('chart');
+    if (!canvas) return;
+    if (typeof Chart === 'undefined') {
+      const parent = canvas.parentElement;
+      parent.innerHTML = `<div class="muted" style="padding: 60px; text-align:center; font-size:13px;">차트 라이브러리를 불러올 수 없습니다. (인터넷 연결을 확인해주세요)</div>`;
+      return;
+    }
+    const today = todayISO();
+    const allList = allDates(j);
+    const range = Math.min(state.chartRange || 30, allList.length);
+    const dates = allList.slice(0, range);
+    const labels = dates.map(d => {
+      const [, m, day] = d.split('-');
+      return `${parseInt(m)}/${parseInt(day)}`;
+    });
+
+    let running = 0;
+    const actualData = dates.map(d => {
+      if (d > today) return null;
+      const r = j.records[d];
+      if (r) running += r.pnl;
+      return running;
+    });
+    const targetData = dates.map((_, i) => j.dailyTarget * (i + 1));
+
+    chart = new Chart(canvas, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: '목표 누적',
+            data: targetData,
+            borderColor: '#9ca3af',
+            backgroundColor: 'rgba(156,163,175,0.06)',
+            borderDash: [6, 4],
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0,
+          },
+          {
+            label: '실제 누적',
+            data: actualData,
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37,99,235,0.1)',
+            borderWidth: 2.5,
+            pointRadius: 3,
+            pointHoverRadius: 5,
+            pointBackgroundColor: '#2563eb',
+            pointBorderColor: '#2563eb',
+            pointBorderWidth: 0,
+            pointHoverBackgroundColor: '#2563eb',
+            pointHoverBorderColor: '#2563eb',
+            tension: 0.15,
+            fill: true,
+            spanGaps: true,
+          },
+        ],
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => ctx.parsed.y == null ? null : `${ctx.dataset.label}: ${money(ctx.parsed.y)}`,
+            },
+          },
+        },
+        scales: {
+          y: {
+            ticks: { callback: (v) => money(v), font: { size: 11 }, color: '#6b7280' },
+            grid: { color: '#f3f4f6' },
+          },
+          x: {
+            grid: { display: false },
+            ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 12, font: { size: 11 }, color: '#6b7280' },
+          },
+        },
+      },
+    });
+  }
+
+  function bindDetailEvents(j) {
+    app.querySelector('[data-action="back"]').addEventListener('click', () => {
+      state.currentId = null; save(); render();
+    });
+    app.querySelector('[data-action="delete"]').addEventListener('click', () => {
+      if (!confirm(`"${j.name}" 일지를 삭제할까요?\n모든 기록이 함께 삭제되며 복구할 수 없습니다.`)) return;
+      state.journals = state.journals.filter(x => x.id !== j.id);
+      state.currentId = null;
+      save(); render();
+    });
+    app.querySelectorAll('[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.viewMode = btn.dataset.view;
+        save(); render();
+      });
+    });
+    app.querySelectorAll('[data-chart-range]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.chartRange = parseInt(btn.dataset.chartRange, 10);
+        save(); render();
+      });
+    });
+
+    const dateInput = app.querySelector('#i-date');
+    const pnlInput = app.querySelector('#i-pnl');
+    const pnlKrwInput = app.querySelector('#i-pnl-krw');
+    const pnlPreview = app.querySelector('#i-pnl-preview');
+
+    let syncingCurrency = false;
+
+    const updatePreview = () => {
+      const raw = pnlInput.value.trim();
+      pnlPreview.className = 'pnl-preview';
+      if (!raw) {
+        pnlPreview.textContent = '';
+        if (exchangeRate && !syncingCurrency) { syncingCurrency = true; pnlKrwInput.value = ''; syncingCurrency = false; }
+        return;
+      }
+      // 단일 숫자면 프리뷰는 숨기되 KRW는 동기화
+      const isSingleNumber = /^-?\d+(\.\d+)?$/.test(raw);
+      const v = parseExpression(raw);
+      if (isNaN(v)) {
+        pnlPreview.textContent = '수식 오류';
+        pnlPreview.classList.add('error');
+        return;
+      }
+      if (!isSingleNumber) {
+        pnlPreview.textContent = '= ' + money(v);
+        pnlPreview.classList.add(v > 0 ? 'profit' : v < 0 ? 'loss' : '');
+      } else {
+        pnlPreview.textContent = '';
+      }
+      if (exchangeRate && !syncingCurrency) {
+        syncingCurrency = true;
+        pnlKrwInput.value = Math.round(v * exchangeRate);
+        syncingCurrency = false;
+      }
+    };
+
+    const syncPnl = () => {
+      const rec = j.records[dateInput.value];
+      pnlInput.value = rec ? roundCents(rec.pnl) : '';
+      updatePreview();
+    };
+    dateInput.addEventListener('change', syncPnl);
+    pnlInput.addEventListener('input', updatePreview);
+
+    if (exchangeRate) {
+      pnlKrwInput.addEventListener('input', () => {
+        if (syncingCurrency) return;
+        syncingCurrency = true;
+        const raw = pnlKrwInput.value.trim();
+        if (raw === '') {
+          pnlInput.value = '';
+          pnlPreview.textContent = '';
+          pnlPreview.className = 'pnl-preview';
+        } else {
+          const krw = parseFloat(raw);
+          if (!isNaN(krw)) {
+            const usd = krw / exchangeRate;
+            pnlInput.value = roundCents(usd);
+            // USD 측은 단일 숫자 상태이므로 preview 숨김
+            pnlPreview.textContent = '';
+            pnlPreview.className = 'pnl-preview';
+          }
+        }
+        syncingCurrency = false;
+      });
+    }
+
+    syncPnl();
+
+    app.querySelector('[data-action="save-record"]').addEventListener('click', () => {
+      const date = dateInput.value;
+      const raw = pnlInput.value.trim();
+      if (!date) return alert('날짜를 선택해주세요.');
+      if (raw === '') return alert('손익 금액을 입력해주세요. (손실은 -값으로, 거래 없는 날은 0)');
+      const pnl = parseExpression(raw);
+      if (isNaN(pnl)) return alert('올바른 숫자 또는 수식을 입력해주세요.\n예: 70  |  30+20+15  |  -10+30');
+      j.records[date] = { pnl: roundCents(pnl) };
+      save(); render();
+
+      // 저장 후 입력칸 초기화 (날짜 / USD / KRW / 프리뷰)
+      const d = app.querySelector('#i-date');
+      const u = app.querySelector('#i-pnl');
+      const k = app.querySelector('#i-pnl-krw');
+      const p = app.querySelector('#i-pnl-preview');
+      if (d) d.value = '';
+      if (u) u.value = '';
+      if (k) k.value = '';
+      if (p) { p.textContent = ''; p.className = 'pnl-preview'; }
+      if (d) d.focus();
+    });
+    app.querySelector('[data-action="clear-record"]').addEventListener('click', () => {
+      const date = dateInput.value;
+      if (!date || !j.records[date]) return alert('해당 날짜의 기록이 없습니다.');
+      if (!confirm(`${formatDate(date)}의 기록을 삭제할까요?`)) return;
+      delete j.records[date];
+      save(); render();
+    });
+
+    pnlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') app.querySelector('[data-action="save-record"]').click();
+    });
+
+    app.querySelectorAll('[data-reset-date]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const date = btn.dataset.resetDate;
+        if (!j.records[date]) return;
+        if (!confirm(`${formatDate(date)}의 기록을 삭제할까요?`)) return;
+        delete j.records[date];
+        save(); render();
+      });
+    });
+
+    // 스프레드시트 행 클릭 → 입력 영역 날짜 자동 이동
+    app.querySelectorAll('tbody tr[data-row-date]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        const date = tr.dataset.rowDate;
+        dateInput.value = date;
+        // 선택 하이라이트 갱신
+        app.querySelectorAll('tbody tr[data-row-date].selected').forEach(el => el.classList.remove('selected'));
+        tr.classList.add('selected');
+        // 기록 프리필 + 프리뷰/KRW 동기화
+        syncPnl();
+        // 입력 필드로 포커스 이동
+        pnlInput.focus();
+        pnlInput.select();
+      });
+    });
+  }
+
+  render();
+</script>
+</body>
+</html>
