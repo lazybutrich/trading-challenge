@@ -219,6 +219,21 @@
     background: var(--accent); color: #fff;
   }
 
+  .lang-switch {
+    display: inline-flex; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 3px;
+  }
+  .lang-switch button {
+    padding: 5px 10px; font-size: 12px; border-radius: 4px;
+    color: var(--text-muted); font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: background 0.15s, color 0.15s;
+    min-width: 32px;
+  }
+  .lang-switch button.active {
+    background: var(--accent); color: #fff;
+  }
+
   .summary {
     background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 20px 24px;
@@ -455,12 +470,218 @@
 
   const STORAGE_KEY = 'trading-challenge-v1';
 
+  // ── i18n ──
+  const i18n = {
+    ko: {
+      'app.title': '매매 일지 챌린지',
+      'app.sub': '매일의 목표를 꾸준히 기록하세요.',
+      'home.empty.title': '아직 일지가 없어요',
+      'home.empty.desc': '아래 + 버튼을 눌러 첫 매매 일지를 만들어보세요.<br>원금과 일 목표를 설정하면 챌린지가 시작됩니다.',
+      'home.empty.btnTitle': '새 일지 만들기',
+      'home.card.principal': '원금 {amount}',
+      'home.card.dailyTarget': '일 목표 {amount}',
+      'home.card.totalPnl': '누적 손익',
+      'home.card.excess': '목표 대비',
+      'home.card.progress': '진행',
+      'home.card.progressVal': '{d} / {total}일',
+      'home.list.newCard': '새 일지 만들기',
+      'modal.title': '새 매매 일지 만들기',
+      'modal.hint': '기본 정보를 입력해 나만의 챌린지를 시작하세요.',
+      'modal.rate.loading': '실시간 환율을 불러오는 중...',
+      'modal.rate.current': '현재 환율 · 1 USD = ₩{rate}{dateSuffix}',
+      'modal.rate.dateSuffix': ' · {date} 기준',
+      'modal.rate.error': '환율 정보를 불러올 수 없어 달러만 입력할 수 있습니다.',
+      'modal.field.name': '일지 이름',
+      'modal.placeholder.name': '일지의 이름을 지어주세요.',
+      'modal.field.principal': '원금',
+      'modal.placeholder.principal': '10,000',
+      'modal.placeholder.principalKrw': '예: 13,500,000',
+      'modal.placeholder.krwLoading': '환율 로딩 중',
+      'modal.placeholder.krwUnavailable': '사용 불가',
+      'modal.note.principal': '일지 생성 후에는 원금을 수정할 수 없습니다. 고정된 기준이 매매 철학을 지키는 장치가 됩니다.',
+      'modal.field.target': '일 목표 수익금',
+      'modal.placeholder.target': '70',
+      'modal.field.startDate': '시작일',
+      'modal.field.duration': '챌린지 기간',
+      'modal.preset.days': '{n}일',
+      'modal.duration.custom': '직접 입력',
+      'modal.duration.unit': '일',
+      'modal.btn.cancel': '취소',
+      'modal.btn.create': '일지 생성',
+      'modal.defaultName': '매매 일지',
+      'alert.principalInvalid': '원금을 올바르게 입력해주세요.',
+      'alert.targetInvalid': '일 목표 수익금을 올바르게 입력해주세요.',
+      'alert.startDateInvalid': '시작일을 선택해주세요.',
+      'alert.durationInvalid': '챌린지 기간은 1~365일 사이로 설정해주세요.',
+      'detail.back': '목록',
+      'detail.view.spreadsheet': '스프레드시트',
+      'detail.view.dashboard': '대시보드',
+      'detail.btn.delete': '삭제',
+      'summary.principal': '원금 (고정)',
+      'summary.dailyTargetSub': '일 목표 {amount}',
+      'summary.balance': '현재 잔고',
+      'summary.roi': '누적 수익률 · 원금 대비',
+      'summary.roiSub': '기록 {rec}일 / 경과 {el}일',
+      'fb.willStart.title': '챌린지가 곧 시작됩니다',
+      'fb.willStart.detail': '시작일 <b>{date}</b>부터 매일 {target}을 목표로 기록해보세요.',
+      'fb.firstLog.title': '첫 기록을 남겨보세요',
+      'fb.firstLog.detail': '경과 {days}일째입니다. 위의 입력란에서 오늘의 손익을 기록하면 진행 상황을 확인할 수 있습니다.',
+      'fb.ahead.title': '목표를 <b>{amount}</b> 초과 달성 중!',
+      'fb.ahead.detail': '누적 {total} / 목표 {target} · 달성률 <b>{ratio}%</b>. 페이스를 꾸준히 유지하세요.',
+      'fb.behind.title': '목표보다 <b>{amount}</b> 뒤처져 있어요',
+      'fb.behind.detail': '누적 {total} / 목표 {target} · 달성률 <b>{ratio}%</b>. 매매 철학을 지키며 천천히 따라가보세요.',
+      'input.date': '날짜',
+      'input.pnl': '손익',
+      'input.placeholder.pnl': '예: 30+20+15',
+      'input.placeholder.krw': '예: 90,000',
+      'input.placeholder.krwLoading': '환율 로딩 중',
+      'input.btn.save': '저장',
+      'input.btn.clear': '기록 삭제',
+      'input.preview.error': '수식 오류',
+      'alert.dateRequired': '날짜를 선택해주세요.',
+      'alert.pnlRequired': '손익 금액을 입력해주세요. (손실은 -값으로, 거래 없는 날은 0)',
+      'alert.pnlInvalid': '올바른 숫자 또는 수식을 입력해주세요.\n예: 70  |  30+20+15  |  -10+30',
+      'alert.noRecord': '해당 날짜의 기록이 없습니다.',
+      'confirm.deleteRecord': '{date}의 기록을 삭제할까요?',
+      'confirm.deleteJournal': '"{name}" 일지를 삭제할까요?\n모든 기록이 함께 삭제되며 복구할 수 없습니다.',
+      'table.header.date': '날짜',
+      'table.header.pnl': '손익',
+      'table.header.principalRoi': '원금 대비 수익률',
+      'table.header.balanceRoi': '잔고 대비 수익률',
+      'table.header.excess': '목표 대비 초과/부족',
+      'table.pill.today': '오늘',
+      'table.btn.delete.title': '이 날짜의 기록 삭제',
+      'table.btn.delete.label': '삭제',
+      'table.row.title': '클릭하여 이 날짜로 이동',
+      'dash.kpi.totalPnl': '누적 손익',
+      'dash.kpi.totalPnlSub': '기록 {days}일',
+      'dash.kpi.principalRoi': '원금 대비 수익률',
+      'dash.kpi.principalRoiSub': '원금 {amount}',
+      'dash.kpi.balance': '현재 잔고',
+      'dash.kpi.excess': '목표 대비',
+      'dash.kpi.excessSub': '목표 누적 {amount}',
+      'dash.chart.title': '목표 누적 vs 실제 누적',
+      'dash.chart.legend.target': '목표 누적',
+      'dash.chart.legend.actual': '실제 누적',
+      'dash.chart.error': '차트 라이브러리를 불러올 수 없습니다. (인터넷 연결을 확인해주세요)',
+      'dash.recent.title': '최근 기록',
+      'dash.recent.empty': '아직 기록이 없습니다.',
+      'chart.presetDays': '{n}일',
+    },
+    en: {
+      'app.title': 'Trading Journal Challenge',
+      'app.sub': 'Log your daily goal consistently.',
+      'home.empty.title': 'No journals yet',
+      'home.empty.desc': 'Tap the + button below to create your first journal.<br>Set your principal and daily target to begin.',
+      'home.empty.btnTitle': 'Create new journal',
+      'home.card.principal': 'Principal {amount}',
+      'home.card.dailyTarget': 'Daily target {amount}',
+      'home.card.totalPnl': 'Total P&L',
+      'home.card.excess': 'vs Target',
+      'home.card.progress': 'Progress',
+      'home.card.progressVal': '{d} / {total} days',
+      'home.list.newCard': 'New journal',
+      'modal.title': 'Create new journal',
+      'modal.hint': 'Enter basic info to start your challenge.',
+      'modal.rate.loading': 'Loading live exchange rate...',
+      'modal.rate.current': 'Current rate · 1 USD = ₩{rate}{dateSuffix}',
+      'modal.rate.dateSuffix': ' · as of {date}',
+      'modal.rate.error': "Couldn't load exchange rate. USD-only input.",
+      'modal.field.name': 'Journal name',
+      'modal.placeholder.name': 'Give your journal a name.',
+      'modal.field.principal': 'Principal',
+      'modal.placeholder.principal': '10,000',
+      'modal.placeholder.principalKrw': 'e.g. 13,500,000',
+      'modal.placeholder.krwLoading': 'Loading rate',
+      'modal.placeholder.krwUnavailable': 'Unavailable',
+      'modal.note.principal': "Principal can't be changed after creation. This fixed anchor helps you stick to your trading philosophy.",
+      'modal.field.target': 'Daily target',
+      'modal.placeholder.target': '70',
+      'modal.field.startDate': 'Start date',
+      'modal.field.duration': 'Challenge duration',
+      'modal.preset.days': '{n} days',
+      'modal.duration.custom': 'Custom',
+      'modal.duration.unit': 'days',
+      'modal.btn.cancel': 'Cancel',
+      'modal.btn.create': 'Create',
+      'modal.defaultName': 'Trading Journal',
+      'alert.principalInvalid': 'Please enter a valid principal.',
+      'alert.targetInvalid': 'Please enter a valid daily target.',
+      'alert.startDateInvalid': 'Please select a start date.',
+      'alert.durationInvalid': 'Duration must be between 1 and 365 days.',
+      'detail.back': 'List',
+      'detail.view.spreadsheet': 'Spreadsheet',
+      'detail.view.dashboard': 'Dashboard',
+      'detail.btn.delete': 'Delete',
+      'summary.principal': 'Principal (fixed)',
+      'summary.dailyTargetSub': 'Daily target {amount}',
+      'summary.balance': 'Current balance',
+      'summary.roi': 'Cumulative ROI · vs Principal',
+      'summary.roiSub': '{rec} logged / {el} elapsed days',
+      'fb.willStart.title': 'Challenge starts soon',
+      'fb.willStart.detail': 'Starting <b>{date}</b>, aim for {target} per day.',
+      'fb.firstLog.title': 'Log your first day',
+      'fb.firstLog.detail': "Day {days} elapsed. Log today's P&L above to see your progress.",
+      'fb.ahead.title': 'Ahead of target by <b>{amount}</b>!',
+      'fb.ahead.detail': 'Total {total} / Target {target} · Rate <b>{ratio}%</b>. Keep the pace.',
+      'fb.behind.title': 'Behind target by <b>{amount}</b>',
+      'fb.behind.detail': 'Total {total} / Target {target} · Rate <b>{ratio}%</b>. Stay disciplined and catch up gradually.',
+      'input.date': 'Date',
+      'input.pnl': 'P&L',
+      'input.placeholder.pnl': 'e.g. 30+20+15',
+      'input.placeholder.krw': 'e.g. 90,000',
+      'input.placeholder.krwLoading': 'Loading rate',
+      'input.btn.save': 'Save',
+      'input.btn.clear': 'Delete entry',
+      'input.preview.error': 'Formula error',
+      'alert.dateRequired': 'Please select a date.',
+      'alert.pnlRequired': 'Please enter P&L. (Negative for loss, 0 for no trade)',
+      'alert.pnlInvalid': 'Enter a valid number or expression.\ne.g. 70  |  30+20+15  |  -10+30',
+      'alert.noRecord': 'No entry for that date.',
+      'confirm.deleteRecord': 'Delete entry for {date}?',
+      'confirm.deleteJournal': 'Delete journal "{name}"?\nAll entries will be removed and cannot be recovered.',
+      'table.header.date': 'Date',
+      'table.header.pnl': 'P&L',
+      'table.header.principalRoi': 'ROI vs Principal',
+      'table.header.balanceRoi': 'ROI vs Balance',
+      'table.header.excess': 'vs Target',
+      'table.pill.today': 'Today',
+      'table.btn.delete.title': 'Delete this entry',
+      'table.btn.delete.label': 'Delete',
+      'table.row.title': 'Click to load this date',
+      'dash.kpi.totalPnl': 'Total P&L',
+      'dash.kpi.totalPnlSub': '{days} days logged',
+      'dash.kpi.principalRoi': 'ROI vs Principal',
+      'dash.kpi.principalRoiSub': 'Principal {amount}',
+      'dash.kpi.balance': 'Current balance',
+      'dash.kpi.excess': 'vs Target',
+      'dash.kpi.excessSub': 'Cumulative target {amount}',
+      'dash.chart.title': 'Target vs Actual',
+      'dash.chart.legend.target': 'Cumulative Target',
+      'dash.chart.legend.actual': 'Cumulative Actual',
+      'dash.chart.error': "Couldn't load chart library (check internet connection)",
+      'dash.recent.title': 'Recent entries',
+      'dash.recent.empty': 'No entries yet.',
+      'chart.presetDays': '{n}d',
+    },
+  };
+
+  function t(key, vars) {
+    const lang = state.lang || 'ko';
+    let str = (i18n[lang] && i18n[lang][key]) || i18n.ko[key] || key;
+    if (vars) for (const k in vars) str = str.split('{' + k + '}').join(vars[k]);
+    return str;
+  }
+
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (s && Array.isArray(s.journals)) return s;
+      if (s && Array.isArray(s.journals)) {
+        if (!s.lang) s.lang = 'ko';
+        return s;
+      }
     } catch (e) {}
-    return { journals: [], currentId: null, viewMode: 'spreadsheet' };
+    return { journals: [], currentId: null, viewMode: 'spreadsheet', lang: 'ko' };
   }
   function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
@@ -522,8 +743,11 @@
     return Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 86400000);
   }
   function formatDate(iso) {
-    const [y, m, d] = iso.split('-');
-    return `${y}. ${parseInt(m)}. ${parseInt(d)}`;
+    const [y, m, d] = iso.split('-').map(Number);
+    if ((state.lang || 'ko') === 'en') {
+      return new Date(y, m - 1, d).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    }
+    return `${y}. ${m}. ${d}`;
   }
   function clampDate(iso, min, max) {
     if (iso < min) return min;
@@ -606,6 +830,8 @@
 
   function render() {
     if (chart) { chart.destroy(); chart = null; }
+    document.title = t('app.title');
+    document.documentElement.lang = state.lang || 'ko';
     if (!state.currentId) renderHome();
     else renderDetail();
   }
@@ -616,22 +842,43 @@
       <div class="container">
         <div class="topbar">
           <div>
-            <h1>매매 일지 챌린지</h1>
-            <div class="sub">매일의 목표를 꾸준히 기록하세요.</div>
+            <h1>${t('app.title')}</h1>
+            <div class="sub">${t('app.sub')}</div>
           </div>
+          ${renderLangSwitch()}
         </div>
         ${empty ? renderEmptyState() : renderJournalList()}
       </div>
     `;
     bindHomeEvents();
+    bindLangSwitch();
+  }
+
+  function renderLangSwitch() {
+    const lang = state.lang || 'ko';
+    return `
+      <div class="lang-switch">
+        <button class="${lang === 'ko' ? 'active' : ''}" data-lang="ko">한</button>
+        <button class="${lang === 'en' ? 'active' : ''}" data-lang="en">EN</button>
+      </div>
+    `;
+  }
+
+  function bindLangSwitch() {
+    document.querySelectorAll('[data-lang]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.lang = btn.dataset.lang;
+        save(); render();
+      });
+    });
   }
 
   function renderEmptyState() {
     return `
       <div class="empty">
-        <h2>아직 일지가 없어요</h2>
-        <p>아래 + 버튼을 눌러 첫 매매 일지를 만들어보세요.<br>원금과 일 목표를 설정하면 챌린지가 시작됩니다.</p>
-        <button class="empty-add" data-action="new" title="새 일지 만들기">+</button>
+        <h2>${t('home.empty.title')}</h2>
+        <p>${t('home.empty.desc')}</p>
+        <button class="empty-add" data-action="new" title="${t('home.empty.btnTitle')}">+</button>
       </div>
     `;
   }
@@ -643,18 +890,18 @@
       return `
         <div class="card" data-id="${j.id}">
           <div class="name">${escapeHtml(j.name)}</div>
-          <div class="meta">원금 ${money(j.principal)} · 일 목표 ${money(j.dailyTarget)}</div>
+          <div class="meta">${t('home.card.principal', { amount: money(j.principal) })} · ${t('home.card.dailyTarget', { amount: money(j.dailyTarget) })}</div>
           <div class="stat">
-            <span class="stat-label">누적 손익</span>
+            <span class="stat-label">${t('home.card.totalPnl')}</span>
             <span class="${s.totalPnl >= 0 ? 'profit' : 'loss'}">${moneyPlus(s.totalPnl)}</span>
           </div>
           <div class="stat">
-            <span class="stat-label">목표 대비</span>
+            <span class="stat-label">${t('home.card.excess')}</span>
             <span class="${cls}">${moneyPlus(s.excess)}</span>
           </div>
           <div class="stat">
-            <span class="stat-label">진행</span>
-            <span class="muted">${s.completedDays} / ${j.duration}일</span>
+            <span class="stat-label">${t('home.card.progress')}</span>
+            <span class="muted">${t('home.card.progressVal', { d: s.completedDays, total: j.duration })}</span>
           </div>
         </div>
       `;
@@ -665,7 +912,7 @@
         <div class="card add" data-action="new">
           <div>
             <div class="plus">+</div>
-            <div>새 일지 만들기</div>
+            <div>${t('home.list.newCard')}</div>
           </div>
         </div>
       </div>
@@ -690,64 +937,64 @@
     backdrop.className = 'modal-backdrop';
     backdrop.innerHTML = `
       <div class="modal" role="dialog" aria-modal="true">
-        <h3>새 매매 일지 만들기</h3>
-        <p class="hint">기본 정보를 입력해 나만의 챌린지를 시작하세요.</p>
+        <h3>${t('modal.title')}</h3>
+        <p class="hint">${t('modal.hint')}</p>
         <div class="rate-indicator loading" id="rate-indicator">
           <span class="rate-dot"></span>
-          <span id="rate-text">실시간 환율을 불러오는 중...</span>
+          <span id="rate-text">${t('modal.rate.loading')}</span>
         </div>
         <div class="field">
-          <label>일지 이름</label>
-          <input type="text" id="f-name" placeholder="예: 매일 $70 챌린지" value="매일 $70 챌린지" maxlength="40">
+          <label>${t('modal.field.name')}</label>
+          <input type="text" id="f-name" placeholder="${t('modal.placeholder.name')}" maxlength="40">
         </div>
         <div class="field">
-          <label>원금</label>
+          <label>${t('modal.field.principal')}</label>
           <div class="dual-input">
             <div class="input-with-prefix">
               <span class="prefix">$</span>
-              <input type="number" id="f-principal" placeholder="10,000" min="0.01" step="0.01" inputmode="decimal">
+              <input type="number" id="f-principal" placeholder="${t('modal.placeholder.principal')}" min="0.01" step="0.01" inputmode="decimal">
             </div>
             <div class="input-with-prefix">
               <span class="prefix">₩</span>
-              <input type="number" id="f-principal-krw" placeholder="환율 로딩 중" min="1" step="1" inputmode="decimal" disabled>
+              <input type="number" id="f-principal-krw" placeholder="${t('modal.placeholder.krwLoading')}" min="1" step="1" inputmode="decimal" disabled>
             </div>
           </div>
-          <div class="note">일지 생성 후에는 원금을 수정할 수 없습니다. 고정된 기준이 매매 철학을 지키는 장치가 됩니다.</div>
+          <div class="note">${t('modal.note.principal')}</div>
         </div>
         <div class="field">
-          <label>일 목표 수익금</label>
+          <label>${t('modal.field.target')}</label>
           <div class="dual-input">
             <div class="input-with-prefix">
               <span class="prefix">$</span>
-              <input type="number" id="f-target" placeholder="70" min="0.01" step="0.01" inputmode="decimal">
+              <input type="number" id="f-target" placeholder="${t('modal.placeholder.target')}" min="0.01" step="0.01" inputmode="decimal">
             </div>
             <div class="input-with-prefix">
               <span class="prefix">₩</span>
-              <input type="number" id="f-target-krw" placeholder="환율 로딩 중" min="1" step="1" inputmode="decimal" disabled>
+              <input type="number" id="f-target-krw" placeholder="${t('modal.placeholder.krwLoading')}" min="1" step="1" inputmode="decimal" disabled>
             </div>
           </div>
         </div>
         <div class="field">
-          <label>시작일</label>
+          <label>${t('modal.field.startDate')}</label>
           <input type="date" id="f-start" value="${today}">
         </div>
         <div class="field">
-          <label>챌린지 기간</label>
+          <label>${t('modal.field.duration')}</label>
           <div class="preset-group">
-            <button type="button" class="preset-btn active" data-preset="30">30일</button>
-            <button type="button" class="preset-btn" data-preset="90">90일</button>
-            <button type="button" class="preset-btn" data-preset="180">180일</button>
-            <button type="button" class="preset-btn" data-preset="365">365일</button>
+            <button type="button" class="preset-btn active" data-preset="30">${t('modal.preset.days', { n: 30 })}</button>
+            <button type="button" class="preset-btn" data-preset="90">${t('modal.preset.days', { n: 90 })}</button>
+            <button type="button" class="preset-btn" data-preset="180">${t('modal.preset.days', { n: 180 })}</button>
+            <button type="button" class="preset-btn" data-preset="365">${t('modal.preset.days', { n: 365 })}</button>
           </div>
           <div class="custom-duration">
-            <label for="f-duration">직접 입력</label>
+            <label for="f-duration">${t('modal.duration.custom')}</label>
             <input type="number" id="f-duration" value="30" min="1" max="365" step="1" inputmode="numeric">
-            <span class="note" style="margin-top:0;">일</span>
+            <span class="note" style="margin-top:0;">${t('modal.duration.unit')}</span>
           </div>
         </div>
         <div class="actions">
-          <button class="btn secondary" data-close>취소</button>
-          <button class="btn" data-create>일지 생성</button>
+          <button class="btn secondary" data-close>${t('modal.btn.cancel')}</button>
+          <button class="btn" data-create>${t('modal.btn.create')}</button>
         </div>
       </div>
     `;
@@ -789,15 +1036,17 @@
     fetchExchangeRate().then(rate => {
       if (rate) {
         indicator.classList.remove('loading');
-        rateText.textContent = `현재 환율 · 1 USD = ₩${rate.toLocaleString('ko-KR', { maximumFractionDigits: 2 })}${rateDateStr ? ` · ${rateDateStr.slice(0, 10)} 기준` : ''}`;
-        Object.values(krwInputs).forEach(el => { el.disabled = false; el.placeholder = '예: 13,500,000'; });
+        const rateStr = rate.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+        const dateSuffix = rateDateStr ? t('modal.rate.dateSuffix', { date: rateDateStr.slice(0, 10) }) : '';
+        rateText.textContent = t('modal.rate.current', { rate: rateStr, dateSuffix });
+        Object.values(krwInputs).forEach(el => { el.disabled = false; el.placeholder = t('modal.placeholder.principalKrw'); });
         bindCurrencyPair(usdInputs.principal, krwInputs.principal);
         bindCurrencyPair(usdInputs.target, krwInputs.target);
       } else {
         indicator.classList.remove('loading');
         indicator.classList.add('error');
-        rateText.textContent = '환율 정보를 불러올 수 없어 달러만 입력할 수 있습니다.';
-        Object.values(krwInputs).forEach(el => { el.placeholder = '사용 불가'; });
+        rateText.textContent = t('modal.rate.error');
+        Object.values(krwInputs).forEach(el => { el.placeholder = t('modal.placeholder.krwUnavailable'); });
       }
     });
 
@@ -816,16 +1065,16 @@
     durationInput.addEventListener('input', syncPresetActive);
 
     backdrop.querySelector('[data-create]').addEventListener('click', () => {
-      const name = backdrop.querySelector('#f-name').value.trim() || '매매 일지';
+      const name = backdrop.querySelector('#f-name').value.trim() || t('modal.defaultName');
       const principal = parseFloat(backdrop.querySelector('#f-principal').value);
       const dailyTarget = parseFloat(backdrop.querySelector('#f-target').value);
       const startDate = backdrop.querySelector('#f-start').value;
       const duration = parseInt(backdrop.querySelector('#f-duration').value, 10);
 
-      if (!principal || principal <= 0) return alert('원금을 올바르게 입력해주세요.');
-      if (!dailyTarget || dailyTarget <= 0) return alert('일 목표 수익금을 올바르게 입력해주세요.');
-      if (!startDate) return alert('시작일을 선택해주세요.');
-      if (!duration || duration < 1 || duration > 365) return alert('챌린지 기간은 1~365일 사이로 설정해주세요.');
+      if (!principal || principal <= 0) return alert(t('alert.principalInvalid'));
+      if (!dailyTarget || dailyTarget <= 0) return alert(t('alert.targetInvalid'));
+      if (!startDate) return alert(t('alert.startDateInvalid'));
+      if (!duration || duration < 1 || duration > 365) return alert(t('alert.durationInvalid'));
 
       const j = {
         id: uid(),
@@ -851,15 +1100,16 @@
       <div class="container">
         <div class="detail-header">
           <div class="detail-title">
-            <button class="btn ghost" data-action="back">← 목록</button>
+            <button class="btn ghost" data-action="back">← ${t('detail.back')}</button>
             <h2>${escapeHtml(j.name)}</h2>
           </div>
           <div class="detail-actions">
+            ${renderLangSwitch()}
             <div class="view-toggle">
-              <button class="${viewMode === 'spreadsheet' ? 'active' : ''}" data-view="spreadsheet">스프레드시트</button>
-              <button class="${viewMode === 'dashboard' ? 'active' : ''}" data-view="dashboard">대시보드</button>
+              <button class="${viewMode === 'spreadsheet' ? 'active' : ''}" data-view="spreadsheet">${t('detail.view.spreadsheet')}</button>
+              <button class="${viewMode === 'dashboard' ? 'active' : ''}" data-view="dashboard">${t('detail.view.dashboard')}</button>
             </div>
-            <button class="btn danger" data-action="delete">삭제</button>
+            <button class="btn danger" data-action="delete">${t('detail.btn.delete')}</button>
           </div>
         </div>
 
@@ -871,6 +1121,7 @@
     `;
 
     bindDetailEvents(j);
+    bindLangSwitch();
     if (viewMode === 'dashboard') drawChart(j);
   }
 
@@ -879,19 +1130,19 @@
     return `
       <div class="summary">
         <div class="item">
-          <div class="label">원금 (고정)</div>
+          <div class="label">${t('summary.principal')}</div>
           <div class="value">${money(j.principal)}</div>
-          <div class="sub">일 목표 ${money(j.dailyTarget)}</div>
+          <div class="sub">${t('summary.dailyTargetSub', { amount: money(j.dailyTarget) })}</div>
         </div>
         <div class="item">
-          <div class="label">현재 잔고</div>
+          <div class="label">${t('summary.balance')}</div>
           <div class="value">${money(s.currentBalance)}</div>
           <div class="sub ${pnlCls}">${moneyPlus(s.totalPnl)}</div>
         </div>
         <div class="item">
-          <div class="label">누적 수익률 · 원금 대비</div>
+          <div class="label">${t('summary.roi')}</div>
           <div class="value ${pnlCls}">${s.principalRoi.toFixed(2)}%</div>
-          <div class="sub">기록 ${s.completedDays}일 / 경과 ${s.elapsedDays}일</div>
+          <div class="sub">${t('summary.roiSub', { rec: s.completedDays, el: s.elapsedDays })}</div>
         </div>
       </div>
     `;
@@ -921,20 +1172,20 @@
     const krwReady = !!exchangeRate;
     return `
       <div class="input-row">
-        <label>날짜</label>
+        <label>${t('input.date')}</label>
         <input type="date" id="i-date" value="${def}" min="${j.startDate}" max="${end}">
-        <label>손익</label>
+        <label>${t('input.pnl')}</label>
         <div class="input-with-prefix">
           <span class="prefix">$</span>
-          <input type="text" id="i-pnl" placeholder="예: 30+20+15" inputmode="decimal" autocomplete="off" spellcheck="false">
+          <input type="text" id="i-pnl" placeholder="${t('input.placeholder.pnl')}" inputmode="decimal" autocomplete="off" spellcheck="false">
         </div>
         <div class="input-with-prefix">
           <span class="prefix">₩</span>
-          <input type="number" id="i-pnl-krw" placeholder="${krwReady ? '예: 90,000' : '환율 로딩 중'}" inputmode="decimal" ${krwReady ? '' : 'disabled'}>
+          <input type="number" id="i-pnl-krw" placeholder="${krwReady ? t('input.placeholder.krw') : t('input.placeholder.krwLoading')}" inputmode="decimal" ${krwReady ? '' : 'disabled'}>
         </div>
         <span class="pnl-preview" id="i-pnl-preview"></span>
-        <button class="btn" data-action="save-record">저장</button>
-        <button class="btn secondary" data-action="clear-record">기록 삭제</button>
+        <button class="btn" data-action="save-record">${t('input.btn.save')}</button>
+        <button class="btn secondary" data-action="clear-record">${t('input.btn.clear')}</button>
         <div class="spacer"></div>
       </div>
     `;
@@ -961,13 +1212,13 @@
       const pnlKrw = hasData && exchangeRate ? `<div class="val-krw">${krwFromUsd(pnl)}</div>` : '';
       const excessKrw = hasData && exchangeRate ? `<div class="val-krw">${krwFromUsd(excess)}</div>` : '';
       return `
-        <tr class="${isToday ? 'today-row' : ''}" data-row-date="${date}" title="클릭하여 이 날짜로 이동">
-          <td>${formatDate(date)}${isToday ? '<span class="pill">오늘</span>' : ''}</td>
+        <tr class="${isToday ? 'today-row' : ''}" data-row-date="${date}" title="${t('table.row.title')}">
+          <td>${formatDate(date)}${isToday ? `<span class="pill">${t('table.pill.today')}</span>` : ''}</td>
           <td class="num ${hasData ? pnlCls : 'empty-cell'}">${hasData ? money(pnl) : '—'}${pnlKrw}</td>
           <td class="num ${hasData ? pnlCls : 'empty-cell'}">${hasData ? principalRoi.toFixed(4) + '%' : '—'}</td>
           <td class="num ${hasData ? pnlCls : 'empty-cell'}">${hasData ? balanceRoi.toFixed(4) + '%' : '—'}</td>
           <td class="num ${hasData ? excessCls : 'empty-cell'}">${hasData ? money(excess) : '—'}${excessKrw}</td>
-          <td class="action-cell">${hasData ? `<button type="button" class="row-reset" data-reset-date="${date}" aria-label="삭제" title="이 날짜의 기록 삭제">${X_ICON}</button>` : ''}</td>
+          <td class="action-cell">${hasData ? `<button type="button" class="row-reset" data-reset-date="${date}" aria-label="${t('table.btn.delete.label')}" title="${t('table.btn.delete.title')}">${X_ICON}</button>` : ''}</td>
         </tr>
       `;
     }).join('');
@@ -977,11 +1228,11 @@
         <table>
           <thead>
             <tr>
-              <th>날짜</th>
-              <th class="num">손익</th>
-              <th class="num">원금 대비 수익률</th>
-              <th class="num">잔고 대비 수익률</th>
-              <th class="num">목표 대비 초과/부족</th>
+              <th>${t('table.header.date')}</th>
+              <th class="num">${t('table.header.pnl')}</th>
+              <th class="num">${t('table.header.principalRoi')}</th>
+              <th class="num">${t('table.header.balanceRoi')}</th>
+              <th class="num">${t('table.header.excess')}</th>
               <th></th>
             </tr>
           </thead>
@@ -1024,7 +1275,7 @@
           <td class="num ${pnlCls}">${r.principalRoi.toFixed(4)}%</td>
           <td class="num ${pnlCls}">${r.balanceRoi.toFixed(4)}%</td>
           <td class="num ${excessCls}">${money(r.excess)}${excessKrw}</td>
-          <td class="action-cell"><button type="button" class="row-reset" data-reset-date="${r.date}" aria-label="삭제" title="이 날짜의 기록 삭제">${X_ICON}</button></td>
+          <td class="action-cell"><button type="button" class="row-reset" data-reset-date="${r.date}" aria-label="${t('table.btn.delete.label')}" title="${t('table.btn.delete.title')}">${X_ICON}</button></td>
         </tr>
       `;
     }).join('');
@@ -1034,47 +1285,47 @@
         <table>
           <thead>
             <tr>
-              <th>날짜</th>
-              <th class="num">손익</th>
-              <th class="num">원금 대비 수익률</th>
-              <th class="num">잔고 대비 수익률</th>
-              <th class="num">목표 대비 초과/부족</th>
+              <th>${t('table.header.date')}</th>
+              <th class="num">${t('table.header.pnl')}</th>
+              <th class="num">${t('table.header.principalRoi')}</th>
+              <th class="num">${t('table.header.balanceRoi')}</th>
+              <th class="num">${t('table.header.excess')}</th>
               <th></th>
             </tr>
           </thead>
           <tbody>${recentRowsHtml}</tbody>
         </table>
       </div>
-    ` : `<div class="recent-empty">아직 기록이 없습니다.</div>`;
+    ` : `<div class="recent-empty">${t('dash.recent.empty')}</div>`;
 
     return `
       <div class="dash-grid">
         <div class="dash-card">
-          <div class="label">누적 손익</div>
+          <div class="label">${t('dash.kpi.totalPnl')}</div>
           <div class="value ${pnlCls}">${moneyPlus(s.totalPnl)}</div>
-          <div class="delta muted">기록 ${s.completedDays}일</div>
+          <div class="delta muted">${t('dash.kpi.totalPnlSub', { days: s.completedDays })}</div>
         </div>
         <div class="dash-card">
-          <div class="label">원금 대비 수익률</div>
+          <div class="label">${t('dash.kpi.principalRoi')}</div>
           <div class="value ${pnlCls}">${s.principalRoi.toFixed(2)}%</div>
-          <div class="delta muted">원금 ${money(j.principal)}</div>
+          <div class="delta muted">${t('dash.kpi.principalRoiSub', { amount: money(j.principal) })}</div>
         </div>
         <div class="dash-card">
-          <div class="label">현재 잔고</div>
+          <div class="label">${t('dash.kpi.balance')}</div>
           <div class="value">${money(s.currentBalance)}</div>
           <div class="delta ${pnlCls}">${moneyPlus(s.totalPnl)}</div>
         </div>
         <div class="dash-card">
-          <div class="label">목표 대비</div>
+          <div class="label">${t('dash.kpi.excess')}</div>
           <div class="value ${excessCls}">${moneyPlus(s.excess)}</div>
-          <div class="delta muted">목표 누적 ${money(s.targetElapsed)}</div>
+          <div class="delta muted">${t('dash.kpi.excessSub', { amount: money(s.targetElapsed) })}</div>
         </div>
       </div>
       <div class="chart-card">
         <div class="chart-head">
-          <h3>목표 누적 vs 실제 누적</h3>
+          <h3>${t('dash.chart.title')}</h3>
           <div class="chart-presets">
-            ${[7, 15, 30, 90, 180, 365].map(n => `<button type="button" class="preset-btn ${(state.chartRange || 30) === n ? 'active' : ''}" data-chart-range="${n}">${n}일</button>`).join('')}
+            ${[7, 15, 30, 90, 180, 365].map(n => `<button type="button" class="preset-btn ${(state.chartRange || 30) === n ? 'active' : ''}" data-chart-range="${n}">${t('chart.presetDays', { n })}</button>`).join('')}
           </div>
         </div>
         <div class="chart-wrap"><canvas id="chart"></canvas></div>
@@ -1083,7 +1334,7 @@
             <svg width="32" height="10" viewBox="0 0 32 10">
               <line x1="0" y1="5" x2="32" y2="5" stroke="#9ca3af" stroke-width="2" stroke-dasharray="6 4" stroke-linecap="butt"/>
             </svg>
-            <span>목표 누적</span>
+            <span>${t('dash.chart.legend.target')}</span>
           </div>
           <div class="chart-legend-item">
             <svg width="40" height="10" viewBox="0 0 40 10">
@@ -1091,12 +1342,12 @@
               <circle cx="4" cy="5" r="3" fill="#2563eb"/>
               <circle cx="36" cy="5" r="3" fill="#2563eb"/>
             </svg>
-            <span>실제 누적</span>
+            <span>${t('dash.chart.legend.actual')}</span>
           </div>
         </div>
       </div>
       <div class="recent-list">
-        <h3>최근 기록</h3>
+        <h3>${t('dash.recent.title')}</h3>
         ${recentHtml}
       </div>
     `;
@@ -1106,30 +1357,30 @@
     if (s.elapsedDays === 0) {
       return {
         tone: 'neutral', icon: '🌱',
-        title: '챌린지가 곧 시작됩니다',
-        detail: `시작일 <b>${formatDate(j.startDate)}</b>부터 매일 ${money(j.dailyTarget)}을 목표로 기록해보세요.`
+        title: t('fb.willStart.title'),
+        detail: t('fb.willStart.detail', { date: formatDate(j.startDate), target: money(j.dailyTarget) })
       };
     }
     if (s.completedDays === 0) {
       return {
         tone: 'neutral', icon: '📝',
-        title: '첫 기록을 남겨보세요',
-        detail: `경과 ${s.elapsedDays}일째입니다. 위의 입력란에서 오늘의 손익을 기록하면 진행 상황을 확인할 수 있습니다.`
+        title: t('fb.firstLog.title'),
+        detail: t('fb.firstLog.detail', { days: s.elapsedDays })
       };
     }
     const ratio = s.targetElapsed === 0 ? 1 : s.totalPnl / s.targetElapsed;
+    const ratioStr = (ratio * 100).toFixed(1);
     if (s.excess >= 0) {
       return {
         tone: 'ahead', icon: '🚀',
-        title: `목표를 <b>${money(s.excess)}</b> 초과 달성 중!`,
-        detail: `누적 ${money(s.totalPnl)} / 목표 ${money(s.targetElapsed)} · 달성률 <b>${(ratio * 100).toFixed(1)}%</b>. 페이스를 꾸준히 유지하세요.`
+        title: t('fb.ahead.title', { amount: money(s.excess) }),
+        detail: t('fb.ahead.detail', { total: money(s.totalPnl), target: money(s.targetElapsed), ratio: ratioStr })
       };
     } else {
-      const deficit = -s.excess;
       return {
         tone: 'behind', icon: '⚡',
-        title: `목표보다 <b>${money(deficit)}</b> 뒤처져 있어요`,
-        detail: `누적 ${money(s.totalPnl)} / 목표 ${money(s.targetElapsed)} · 달성률 <b>${(ratio * 100).toFixed(1)}%</b>. 매매 철학을 지키며 천천히 따라가보세요.`
+        title: t('fb.behind.title', { amount: money(-s.excess) }),
+        detail: t('fb.behind.detail', { total: money(s.totalPnl), target: money(s.targetElapsed), ratio: ratioStr })
       };
     }
   }
@@ -1139,7 +1390,7 @@
     if (!canvas) return;
     if (typeof Chart === 'undefined') {
       const parent = canvas.parentElement;
-      parent.innerHTML = `<div class="muted" style="padding: 60px; text-align:center; font-size:13px;">차트 라이브러리를 불러올 수 없습니다. (인터넷 연결을 확인해주세요)</div>`;
+      parent.innerHTML = `<div class="muted" style="padding: 60px; text-align:center; font-size:13px;">${t('dash.chart.error')}</div>`;
       return;
     }
     const today = todayISO();
@@ -1166,7 +1417,7 @@
         labels,
         datasets: [
           {
-            label: '목표 누적',
+            label: t('dash.chart.legend.target'),
             data: targetData,
             borderColor: '#9ca3af',
             backgroundColor: 'rgba(156,163,175,0.06)',
@@ -1176,7 +1427,7 @@
             tension: 0,
           },
           {
-            label: '실제 누적',
+            label: t('dash.chart.legend.actual'),
             data: actualData,
             borderColor: '#2563eb',
             backgroundColor: 'rgba(37,99,235,0.1)',
@@ -1224,7 +1475,7 @@
       state.currentId = null; save(); render();
     });
     app.querySelector('[data-action="delete"]').addEventListener('click', () => {
-      if (!confirm(`"${j.name}" 일지를 삭제할까요?\n모든 기록이 함께 삭제되며 복구할 수 없습니다.`)) return;
+      if (!confirm(t('confirm.deleteJournal', { name: j.name }))) return;
       state.journals = state.journals.filter(x => x.id !== j.id);
       state.currentId = null;
       save(); render();
@@ -1261,7 +1512,7 @@
       const isSingleNumber = /^-?\d+(\.\d+)?$/.test(raw);
       const v = parseExpression(raw);
       if (isNaN(v)) {
-        pnlPreview.textContent = '수식 오류';
+        pnlPreview.textContent = t('input.preview.error');
         pnlPreview.classList.add('error');
         return;
       }
@@ -1314,10 +1565,10 @@
     app.querySelector('[data-action="save-record"]').addEventListener('click', () => {
       const date = dateInput.value;
       const raw = pnlInput.value.trim();
-      if (!date) return alert('날짜를 선택해주세요.');
-      if (raw === '') return alert('손익 금액을 입력해주세요. (손실은 -값으로, 거래 없는 날은 0)');
+      if (!date) return alert(t('alert.dateRequired'));
+      if (raw === '') return alert(t('alert.pnlRequired'));
       const pnl = parseExpression(raw);
-      if (isNaN(pnl)) return alert('올바른 숫자 또는 수식을 입력해주세요.\n예: 70  |  30+20+15  |  -10+30');
+      if (isNaN(pnl)) return alert(t('alert.pnlInvalid'));
       j.records[date] = { pnl: roundCents(pnl) };
       save(); render();
 
@@ -1334,8 +1585,8 @@
     });
     app.querySelector('[data-action="clear-record"]').addEventListener('click', () => {
       const date = dateInput.value;
-      if (!date || !j.records[date]) return alert('해당 날짜의 기록이 없습니다.');
-      if (!confirm(`${formatDate(date)}의 기록을 삭제할까요?`)) return;
+      if (!date || !j.records[date]) return alert(t('alert.noRecord'));
+      if (!confirm(t('confirm.deleteRecord', { date: formatDate(date) }))) return;
       delete j.records[date];
       save(); render();
     });
@@ -1349,7 +1600,7 @@
         e.stopPropagation();
         const date = btn.dataset.resetDate;
         if (!j.records[date]) return;
-        if (!confirm(`${formatDate(date)}의 기록을 삭제할까요?`)) return;
+        if (!confirm(t('confirm.deleteRecord', { date: formatDate(date) }))) return;
         delete j.records[date];
         save(); render();
       });
